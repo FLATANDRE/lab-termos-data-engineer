@@ -1,0 +1,54 @@
+name: volume-fluxo-lab
+x-lab-image: &lab-image
+  image: volume-fluxo-lab:1
+  build: .
+services:
+  silo:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: labadmin
+      MINIO_ROOT_PASSWORD: lab-password-123
+    ports:
+      - '127.0.0.1:9100:9000'
+      - '127.0.0.1:9101:9001'
+    volumes:
+      - silo_data:/data
+  airflow:
+    <<: *lab-image
+    command: standalone
+    depends_on:
+      - silo
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/lab/dags
+      PYTHONPATH: /opt/airflow/lab
+      LAB_STATE: /opt/airflow/state
+      LAB_STORAGE: s3
+      S3_ENDPOINT: http://silo:9000
+      S3_ACCESS_KEY: labadmin
+      S3_SECRET_KEY: lab-password-123
+      SPARK_LOCAL_IP: 127.0.0.1
+    ports:
+      - '127.0.0.1:8180:8080'
+      - '127.0.0.1:4040:4040'
+    volumes:
+      - .:/opt/airflow/lab:ro
+      - airflow_home:/opt/airflow
+      - state:/opt/airflow/state
+  history:
+    <<: *lab-image
+    entrypoint: ["python", "-c"]
+    command:
+      - "import os,pyspark; os.execv(os.path.join(os.path.dirname(pyspark.__file__), 'bin/spark-class'), ['spark-class', 'org.apache.spark.deploy.history.HistoryServer'])"
+    environment:
+      SPARK_HISTORY_OPTS: '-Dspark.history.fs.logDirectory=file:/opt/airflow/state/spark-events -Dspark.history.ui.port=18080 -Dspark.history.fs.update.interval=5s'
+      SPARK_PUBLIC_DNS: localhost
+    ports:
+      - '127.0.0.1:18080:18080'
+    volumes:
+      - state:/opt/airflow/state
+volumes:
+  silo_data:
+  airflow_home:
+  state:

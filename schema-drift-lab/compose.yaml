@@ -1,0 +1,38 @@
+name: schema-drift-lab
+services:
+  silo:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: labadmin
+      MINIO_ROOT_PASSWORD: lab-password-123
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - silo_data:/data
+  airflow:
+    build: .
+    command: standalone
+    depends_on:
+      - silo
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/lab/dags
+      PYTHONPATH: /opt/airflow/lab
+      LAB_STATE: /opt/airflow/state
+      LAB_STORAGE: s3
+      S3_ENDPOINT: http://silo:9000
+      S3_ACCESS_KEY: labadmin
+      S3_SECRET_KEY: lab-password-123
+      AWS_REGION: us-east-1
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - .:/opt/airflow/lab:ro
+      - airflow_home:/opt/airflow
+      - catalog_data:/opt/airflow/state
+volumes:
+  silo_data:
+  airflow_home:
+  catalog_data:
