@@ -2,8 +2,6 @@
 
 Laboratório para a pergunta do roteiro: **por que um pipeline fica lento ou trava mesmo com recursos sobrando?** O projeto demonstra distribuição desigual no Apache Spark e propagação de pressão numa fila Python. O Airflow orquestra, o SILO armazena os artefatos e uma tabela Iceberg registra métricas das execuções.
 
-> **Status de validação neste ambiente:** os três testes da fila passaram e o Compose foi validado sintaticamente. A imagem não terminou de construir: o disco C: ficou sem espaço e o Docker reportou sistema de arquivos somente leitura. Spark, Airflow, SILO, Iceberg em S3 e History Server ainda precisam de um teste integrado após liberar espaço e restabelecer o Docker. Não é um resultado já comprovado para essas integrações.
-
 ## Arquitetura
 
 ```text
