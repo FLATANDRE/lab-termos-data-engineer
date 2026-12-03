@@ -1,0 +1,2 @@
+apache-airflow-providers-amazon==9.39.0
+duckdb==2.0.0
